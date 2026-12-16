@@ -1,0 +1,137 @@
+import tensorflow as tf
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+from tensorflow.keras.preprocessing.image import ImageDataGenerator
+from tensorflow.keras.applications import MobileNetV2
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
+from tensorflow.keras import layers, models
+
+
+
+IMG_SIZE = 224
+BATCH_SIZE = 32
+EPOCHS = 5
+dataset_path = "PetImages"
+print("Dataset found:", os.path.exists(r"C:\Users\Dell\OneDrive\Desktop\DL_Practical\5th chit\kagglecatsanddogs_5340\PetImages"))
+print("Folders:", os.listdir(r"C:\Users\Dell\OneDrive\Desktop\DL_Practical\5th chit\kagglecatsanddogs_5340\PetImages"))	
+
+
+from PIL import Image
+import os
+small_path = r"C:\Users\Dell\OneDrive\Desktop\DL_Practical\5th chit\SmallDataset"
+removed = 0
+for category in ["Cat", "Dog"]:
+    folder = os.path.join(small_path, category)
+
+    for filename in os.listdir(folder):
+        filepath = os.path.join(folder, filename)
+
+        try:
+            with Image.open(filepath) as img:
+                img.verify()
+
+        except Exception:
+            os.remove(filepath)
+            removed += 1
+            print("Removed:", filename)
+
+print("Cleaning completed!")
+print("Corrupted images removed:", removed)
+
+
+
+
+for category in ["Cat", "Dog"]:
+    folder = os.path.join(small_path, category)
+    print(category, "images:", len(os.listdir(folder)))
+
+
+
+
+# Load MobileNetV2 base model
+base_model = MobileNetV2(
+    input_shape=(224, 224, 3),
+    include_top=False,
+    weights=None
+)
+
+# Freeze pretrained base layers
+base_model.trainable = False
+
+# Add custom classification layers
+model = models.Sequential([
+    base_model,
+    layers.GlobalAveragePooling2D(),
+    layers.Dense(128, activation='relu'),
+    layers.Dropout(0.3),
+    layers.Dense(1, activation='sigmoid')
+])
+
+# Compile model
+model.compile(
+    optimizer='adam',
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+model.summary()
+
+
+
+
+history = model.fit(
+    train_data,
+    validation_data=validation_data,
+    epochs=3
+)
+
+
+
+
+
+# Unfreeze the pretrained model
+base_model.trainable = True
+
+# Freeze all layers except the last 20
+for layer in base_model.layers[:-20]:
+    layer.trainable = False
+
+# Keep Batch Normalization layers frozen
+for layer in base_model.layers:
+    if isinstance(layer, layers.BatchNormalization):
+        layer.trainable = False
+
+# Compile with a lower learning rate
+model.compile(
+    optimizer=tf.keras.optimizers.Adam(learning_rate=0.00001),
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+print("Model is ready for fine-tuning!")
+
+
+
+
+fine_tune_history = model.fit(
+    train_data,
+    validation_data=validation_data,
+    epochs=2
+)
+
+
+
+
+test_loss, test_accuracy = model.evaluate(validation_data)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy * 100, "%")
+
+
+
+
+
+
+info
+In this practical, we implement image classification using Transfer Learning and Fine-Tuning with the MobileNetV2 CNN architecture to classify images into two categories: cats and dogs. We use TensorFlow and Keras for building and training the model, NumPy for numerical operations, Matplotlib for visualization, OS for file and folder handling, PIL for opening and verifying images, and ImageDataGenerator for loading and preprocessing images in batches. First, we define the image size as 224 × 224, batch size as 32 and training epochs as 5. We check the dataset folders using os.path.exists() and os.listdir(), then use PIL's Image.open() and img.verify() to identify corrupted images and remove them using os.remove(). We load MobileNetV2 as the base CNN model with include_top=False, which removes its original classification layer, and use pretrained ImageNet weights for genuine Transfer Learning. Initially, we freeze the base model using base_model.trainable=False so that it works as a feature extractor. We add custom classification layers consisting of GlobalAveragePooling2D, a Dense layer with 128 neurons and ReLU activation, Dropout with a rate of 0.3 to reduce overfitting, and a final Dense layer with one neuron and Sigmoid activation for binary classification. We compile the model using Adam optimizer, Binary Crossentropy loss and accuracy metric, and initially train the custom layers for 3 epochs. After this, we perform Fine-Tuning by unfreezing the base model, keeping all but the last 20 layers frozen, and freezing Batch Normalization layers. We recompile the model using a lower learning rate of 0.00001 and train for another 2 epochs. Finally, we evaluate the model using model.evaluate() to calculate loss and accuracy.
