@@ -1,0 +1,168 @@
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, Lambda, Dense
+from tensorflow.keras.preprocessing.text import Tokenizer
+
+
+
+# 1. Sample Text
+text = """
+machine learning is interesting
+deep learning is a part of machine learning
+natural language processing works with text
+machine learning helps computers learn
+deep learning uses neural networks
+natural language processing is a part of artificial intelligence
+computers learn from data
+artificial intelligence is transforming technology
+"""
+
+
+
+# 2. Tokenization
+tokenizer = Tokenizer()
+tokenizer.fit_on_texts([text])
+
+word_index = tokenizer.word_index
+vocab_size = len(word_index) + 1
+
+print("Word Index:", word_index)
+print("Vocabulary Size:", vocab_size)
+
+
+
+# 3. Generate CBOW Training Data
+window_size = 2
+
+sequences = tokenizer.texts_to_sequences([text])[0]
+
+X = []
+y = []
+
+for i in range(window_size, len(sequences) - window_size):
+
+    context = (
+        sequences[i-window_size:i] +
+        sequences[i+1:i+window_size+1]
+    )
+
+    target = sequences[i]
+
+    X.append(context)
+    y.append(target)
+
+X = np.array(X)
+y = np.array(y)
+
+print("Input shape:", X.shape)
+print("Target shape:", y.shape)
+
+print("Sample Context:", X[0])
+print("Sample Target:", y[0])
+
+
+
+# 4. Convert Index into Words
+index_word = {v: k for k, v in word_index.items()}
+
+for i in range(5):
+    context_words = [index_word[w] for w in X[i]]
+    target_word = index_word[y[i]]
+
+    print("Context:", context_words)
+    print("Target:", target_word)
+    print()
+
+
+
+# 5. Build CBOW Model
+embedding_dim = 50
+
+model = Sequential([
+    Embedding(
+        input_dim=vocab_size,
+        output_dim=embedding_dim,
+        input_length=window_size * 2
+    ),
+
+    Lambda(lambda x: tf.reduce_mean(x, axis=1)),
+
+    Dense(vocab_size, activation='softmax')
+])
+
+model.summary()
+
+
+
+# 6. Compile Model
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+print("Model compiled successfully!")
+
+
+
+# 7. Train Model
+history = model.fit(
+    X,
+    y,
+    epochs=100,
+    verbose=1
+)
+
+
+
+# 8. Plot Training Loss
+plt.figure(figsize=(8, 5))
+
+plt.plot(history.history['loss'])
+
+plt.title("CBOW Training Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+
+plt.grid()
+plt.show()
+
+
+
+# 9. Predict Missing Word
+def predict_word(context_words):
+
+    if len(context_words) != window_size * 2:
+        raise ValueError("Please provide exactly 4 context words.")
+
+    if any(word not in word_index for word in context_words):
+        return "Unknown word in context"
+
+    context = [word_index[word] for word in context_words]
+
+    context = np.array([context])
+
+    prediction = model.predict(context, verbose=0)
+
+    predicted_index = np.argmax(prediction)
+
+    return index_word.get(predicted_index, "Unknown")
+
+
+
+# 10. Test Word Prediction
+context = ["machine", "is", "interesting", "deep"]
+
+print("Context Words:", context)
+print("Predicted Word:", predict_word(context))
+
+
+
+
+
+
+info
+In this practical, we implement the Continuous Bag of Words (CBOW) model using TensorFlow and Keras to predict a target word based on its surrounding context words. We use NumPy for creating arrays and numerical operations, Matplotlib for plotting training loss, and Keras Tokenizer for converting text into numerical sequences. First, we define a small text corpus related to Machine Learning, Deep Learning and Artificial Intelligence. We use Tokenizer() and fit_on_texts() to create a vocabulary and assign a unique integer index to each word. The text is converted into integer sequences using texts_to_sequences(). We set the window size to 2, which means that two words before and two words after the target word are used as context. These four context words are stored in X, while the middle target word is stored in y. We then create a Sequential model containing an Embedding layer with an embedding dimension of 50, which converts word IDs into dense numerical vectors. A Lambda layer uses tf.reduce_mean() to calculate the average of the four context-word embeddings, and a Dense layer with Softmax activation predicts the target word from the vocabulary. We compile the model using the Adam optimizer, Sparse Categorical Crossentropy loss and accuracy metric, and train it for 100 epochs. Finally, we plot the training loss and create a predict_word() function that accepts four context words, converts them into numerical IDs, predicts the target word using model.predict(), selects the highest-probability word using np.argmax(), and converts its index back into text using the reverse word dictionary.

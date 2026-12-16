@@ -1,0 +1,147 @@
+import sys
+import numpy as np
+import matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+from tensorflow.keras.datasets import mnist
+
+
+
+# 1. Check versions
+print("Python Version:", sys.version)
+print("TensorFlow Version:", tf.__version__)
+
+
+
+# 2. Load MNIST dataset
+(X_train, y_train), (X_test, y_test) = mnist.load_data()
+
+print("Training data shape:", X_train.shape)
+print("Testing data shape:", X_test.shape)
+print("Training labels shape:", y_train.shape)
+print("Testing labels shape:", y_test.shape)
+
+
+
+# 3. Display sample images
+plt.figure(figsize=(10, 5))
+for i in range(10):
+    plt.subplot(2, 5, i + 1)
+    plt.imshow(X_train[i], cmap='gray')
+    plt.title(f"Label: {y_train[i]}")
+    plt.axis('off')
+plt.tight_layout()
+plt.show()
+
+
+
+# 4. Flatten images (28x28 into 784)
+X_train = X_train.reshape(-1, 784)
+X_test = X_test.reshape(-1, 784)
+
+
+
+# 5. Normalize pixel values
+X_train = X_train.astype('float32') / 255.0
+X_test = X_test.astype('float32') / 255.0
+print("Training shape:", X_train.shape)
+print("Testing shape:", X_test.shape)
+
+
+# 6. Build Neural Network Model
+model = keras.Sequential([
+    layers.Input(shape=(784,)),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(64, activation='relu'),
+    layers.Dense(10, activation='softmax')
+])
+
+model.summary()
+
+
+
+# 7. Compile Model
+model.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=0.01),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+print("Model compiled successfully!")
+
+
+
+# 8. Train Model
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=10,
+    batch_size=32,
+    validation_split=0.1,
+    verbose=1
+)
+
+
+
+# 9. Evaluate Model
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy * 100, "%")
+
+
+
+# 10. Plot Training and Validation Loss
+plt.figure(figsize=(8, 5))
+
+plt.plot(history.history['loss'], label='Training Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+
+plt.title('Training and Validation Loss')
+plt.xlabel('Epochs')
+plt.ylabel('Loss')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+# 11. Plot Training and Validation Accuracy
+plt.figure(figsize=(8, 5))
+
+plt.plot(history.history['accuracy'], label='Training Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+
+plt.title('Training and Validation Accuracy')
+plt.xlabel('Epochs')
+plt.ylabel('Accuracy')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
+# 12. Make Predictions
+predictions = model.predict(X_test[:10])
+
+predicted_labels = np.argmax(predictions, axis=1)
+
+
+
+# 13. Display Actual vs Predicted Results
+plt.figure(figsize=(12, 5))
+
+for i in range(10):
+    plt.subplot(2, 5, i + 1)
+    plt.imshow(X_test[i].reshape(28, 28), cmap='gray')
+    plt.title(f"Actual: {y_test[i]}\nPredicted: {predicted_labels[i]}")
+    plt.axis('off')
+
+plt.tight_layout()
+plt.show()
+
+
+
+Info
+In this practical, we implement an Artificial Neural Network (ANN) using TensorFlow and Keras to classify handwritten digits from 0 to 9 using the MNIST dataset. We import libraries such as TensorFlow for building and training the model, NumPy for numerical operations, and Matplotlib for displaying images and plotting graphs. First, we load the MNIST dataset using mnist.load_data() and display sample handwritten digit images. Since ANN accepts one-dimensional input, we reshape each 28 × 28 image into a 784-dimensional vector using reshape(). We normalize pixel values by dividing them by 255 so that values fall between 0 and 1. We then create a Sequential model consisting of an input layer with 784 features, two hidden Dense layers containing 128 and 64 neurons with ReLU activation, and an output layer with 10 neurons using Softmax activation to predict the digit. The model is compiled using the SGD optimizer, Sparse Categorical Crossentropy loss function and accuracy metric. We train the model using model.fit() for 10 epochs with a batch size of 32 and 10% validation data. Finally, we evaluate the model using model.evaluate(), plot training and validation loss and accuracy, and use model.predict() to compare actual and predicted digits.
